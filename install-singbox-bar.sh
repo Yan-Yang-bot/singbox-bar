@@ -432,6 +432,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if DiagnosticSettings.validatedURL(DiagnosticSettings.endpoint) == nil || DiagnosticSettings.model.isEmpty {
             guard DiagnosticSettings.configure() else { return }
         }
+        let snapshot = DiagnosticSnapshot(logs, redact: DiagnosticSettings.redact,
+                                          hideDomains: DiagnosticSettings.hideDomains)
+        if DiagnosticSettings.preview && !DiagnosticSettings.confirm(snapshot) { return }
         analyzing = true
         if reportWindow == nil { reportWindow = TextWindow(title: L("日志诊断报告", "Log Diagnostic Report")) }
         let timestamp = DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .medium)
@@ -439,7 +442,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         reportWindow?.update(header + L("正在分析日志快照…", "Analyzing log snapshot…"))
         reportWindow?.show()
         refresh()
-        diagnosticClient.analyze(logs) { [weak self] result in
+        diagnosticClient.analyze(snapshot) { [weak self] result in
             guard let self = self else { return }
             self.analyzing = false
             switch result {
@@ -470,7 +473,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 echo "Compiling… / 正在编译…"
 xcrun swiftc -O "$WORK/main.swift" "$SRC_DIR/Sources/LogStore.swift" \
-  "$SRC_DIR/Sources/Diagnostics.swift" "$SRC_DIR/Sources/TextWindow.swift" \
+  "$SRC_DIR/Sources/LogPrivacy.swift" "$SRC_DIR/Sources/Diagnostics.swift" "$SRC_DIR/Sources/TextWindow.swift" \
   -o "$APP/Contents/MacOS/SingBoxBar"
 xcrun swiftc -O "$SRC_DIR/Sources/LogStore.swift" "$SRC_DIR/Sources/LogCapture.swift" \
   -o "$APP/Contents/MacOS/SingBoxBarLogger"
